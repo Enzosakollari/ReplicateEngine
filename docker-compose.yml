@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: replicate-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: shop
+    ports:
+      - "3306:3306"
+    command:
+      - --server-id=1                 # every replication participant needs a unique id
+      - --log-bin=mysql-bin           # turn on the binary log (on by default in 8.x, explicit for clarity)
+      - --binlog-format=ROW           # row-based events: the full row values, not SQL text
+      - --binlog-row-image=FULL       # include all columns in before/after images
+      - --binlog-row-metadata=FULL    # include column names in TABLE_MAP events
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+    volumes:
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      retries: 20
