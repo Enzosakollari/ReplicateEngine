@@ -24,7 +24,25 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
             }
 
             if(EventType.isWrite(eventType) == true){
-                WriteRowsEventData data = event.getData();
+                handleInsert(event);
+            } else if(EventType.isUpdate(eventType) == true){
+                handleUpdate(event);
+        
+            } else if(EventType.isDelete(eventType) == true){
+                handleDelete(event);
+            }
+            else if(eventType == EventType.QUERY){
+                handleQuery(event);
+            }
+            else if (eventType == EventType.XID){
+                System.out.println("Transaction COMMIT detected");}
+                //now we can have mixed values for this data so we must use a serializable
+            
+        
+        
+    }
+    private void handleInsert(Event event){
+        WriteRowsEventData data = event.getData();
                 List<Serializable[]> rows = data.getRows();
                 TableMapEventData table = tableMap.get(data.getTableId());
 
@@ -33,8 +51,9 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
                 System.out.println("INSERT " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, row));
             }
                 System.out.println("Write event detected");
-            } else if(EventType.isUpdate(eventType) == true){
-                UpdateRowsEventData data = event.getData();
+    }
+    private void handleUpdate(Event event){
+        UpdateRowsEventData data = event.getData();
                 List<Map.Entry<Serializable[],Serializable[]>> rows = data.getRows();
                                     TableMapEventData table = tableMap.get(data.getTableId());
 
@@ -47,8 +66,9 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
                     System.out.println("UPDATE " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, keyRow) + " -> " + RowFormatter.rowtotext(table, valueRow));
                 }
                 System.out.println("Update event detected");
-            } else if(EventType.isDelete(eventType) == true){
-                DeleteRowsEventData data = event.getData();  
+    }
+    private void handleDelete(Event event){
+DeleteRowsEventData data = event.getData();  
                 List<Serializable[]> rows = data.getRows();
                 TableMapEventData table = tableMap.get(data.getTableId());
 
@@ -56,9 +76,9 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
                 Serializable[] row = rows.get(i);
                 System.out.println("DELETE " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, row));}
                 System.out.println("Delete event detected");
-            }
-            else if(eventType == EventType.QUERY){
-                QueryEventData data =event.getData();
+    }
+    private void handleQuery(Event event){
+        QueryEventData data =event.getData();
                 //check to see if we are encountering a system dataabase that we declared above
                 if(systemDatabases.contains(data.getDatabase())){
                     return;
@@ -69,13 +89,8 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
                     
                        System.out.println("DDL " + data.getDatabase() + " : " + data.getSql());
                 }
-            }
-            else if (eventType == EventType.XID){
-                XidEventData data = event.getData();
-                System.out.println("Transaction COMMIT detected");}
-                //now we can have mixed values for this data so we must use a serializable
-            
-        
-        
     }
 }
+
+//needing to refactor since it can get a little too messy with the if statements
+
