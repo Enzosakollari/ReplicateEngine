@@ -4,12 +4,16 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.github.shyiko.mysql.binlog.event.*;
 //making this class to refactor the code in the main class and make it more simple there just copy pasted the same code i had on main with minimal chages
 
 public class BinLogEventListener implements com.github.shyiko.mysql.binlog.BinaryLogClient.EventListener{
-private final Map<Long, TableMapEventData> tableMap = new HashMap<>();   
+private final Map<Long, TableMapEventData> tableMap = new HashMap<>();  
+// according to this part of the documentation https://dev.mysql.com/doc/refman/8.4/en/replication-features-mysqldb.html the system databases are also kept record of but for these we dont want to replicate:
+// 1 there might be sensitive data like password hashes or user privileges 2 mongo db or postgres do not have these tables since these are mysql specific 
+private final Set<String> systemDatabases = Set.of("mysql", "performance_schema", "information_schema", "sys");
  @Override
     public void onEvent(Event event){
         EventType eventType = event.getHeader().getEventType();
@@ -53,6 +57,22 @@ private final Map<Long, TableMapEventData> tableMap = new HashMap<>();
                 System.out.println("DELETE " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, row));}
                 System.out.println("Delete event detected");
             }
+            else if(eventType == EventType.QUERY){
+                QueryEventData data =event.getData();
+                //check to see if we are encountering a system dataabase that we declared above
+                if(systemDatabases.contains(data.getDatabase())){
+                    return;
+                }
+                if (data.getSql().equalsIgnoreCase("BEGIN")){
+                    System.out.println("Transaction BEGIN detected");
+                }else{
+                    
+                       System.out.println("DDL " + data.getDatabase() + " : " + data.getSql());
+                }
+            }
+            else if (eventType == EventType.XID){
+                XidEventData data = event.getData();
+                System.out.println("Transaction COMMIT detected");}
                 //now we can have mixed values for this data so we must use a serializable
             
         
