@@ -1,12 +1,16 @@
 package dev.replicate.mysql;
 
+import java.io.IOException;
 import java.io.Serializable;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import com.github.shyiko.mysql.binlog.event.*;
+import com.github.shyiko.mysql.binlog.BinaryLogClient;
 //making this class to refactor the code in the main class and make it more simple there just copy pasted the same code i had on main with minimal chages
 
 public class BinLogEventListener implements com.github.shyiko.mysql.binlog.BinaryLogClient.EventListener{
@@ -14,7 +18,13 @@ private final Map<Long, TableMapEventData> tableMap = new HashMap<>();
 // according to this part of the documentation https://dev.mysql.com/doc/refman/8.4/en/replication-features-mysqldb.html the system databases are also kept record of but for these we dont want to replicate:
 // 1 there might be sensitive data like password hashes or user privileges 2 mongo db or postgres do not have these tables since these are mysql specific 
 private final Set<String> systemDatabases = Set.of("mysql", "performance_schema", "information_schema", "sys");
- @Override
+private final BinaryLogClient client;
+
+    public BinLogEventListener(BinaryLogClient client) {
+        this.client = client;
+    }
+
+@Override
     public void onEvent(Event event){
         EventType eventType = event.getHeader().getEventType();
 
@@ -35,7 +45,8 @@ private final Set<String> systemDatabases = Set.of("mysql", "performance_schema"
                 handleQuery(event);
             }
             else if (eventType == EventType.XID){
-                System.out.println("Transaction COMMIT detected");}
+                handleCommit(event);
+            }
                 //now we can have mixed values for this data so we must use a serializable
             
         
@@ -90,6 +101,26 @@ DeleteRowsEventData data = event.getData();
                        System.out.println("DDL " + data.getDatabase() + " : " + data.getSql());
                 }
     }
+
+    //here what i am trying to do is get a binlog position when the reader stops it needs to go back to where it left off
+    private void handleCommit(Event event) {
+
+        System.out.println("Transaction COMMIT detected");
+        String name = client.getBinlogFilename();
+        //get the event header 
+        EventHeaderV4 header = event.getHeader();
+        long position = header.getNextPosition();
+        Path filepath = Path.of("position.txt");
+
+        String text = name+":"+ position;
+try{
+            Files.writeString(filepath, text);
+}catch(IOException e){
+            System.err.println("Error writing to file: " + e.getMessage());
+        }
+        System.out.println("Binlog position: " + name + ":" + position);
+    }
+
 }
 
 //needing to refactor since it can get a little too messy with the if statements

@@ -3,6 +3,8 @@ package dev.replicate.mysql;
 import com.github.shyiko.mysql.binlog.BinaryLogClient;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class Main {
 
@@ -17,12 +19,27 @@ public class Main {
 //as per the library code we need to pass the above parameters to the constructor
     public static void main(String[] args) throws IOException {
         BinaryLogClient client = new BinaryLogClient(HOST, PORT, USER, PASSWORD);
-        //this is to tell apart the mysql server from the replicas and also replicas from each other-this property is set in the docker compose file
+        //this is to tell apart the mysql server from the replicas andh also replicas from each other-this property is set in the docker compose file
         client.setServerId(SERVER_ID);
 //now we actually need a listener to listen to the events that mysql is sending us without listeners the replica cant see the binary logs
 //the listener logic now lives in BinLogEventListener
-        client.registerEventListener(new BinLogEventListener());
+        client.registerEventListener(new BinLogEventListener(client));
 
+        //the reader will need to start from the last postion that i have checked in handlecommit method
+        //however i have this format to store the position binlogfilename : binlogpostion so we need to read it and parse it 
+
+        Path filepath = Path.of("position.txt");
+        if (Files.exists(filepath)) {
+            String positionData = Files.readString(filepath);
+            String[] parts = positionData.split(":");
+            if (parts.length == 2) {
+                String binlogFile = parts[0];
+                long binlogPosition = Long.parseLong(parts[1]);
+                client.setBinlogFilename(binlogFile);
+                client.setBinlogPosition(binlogPosition);
+                System.out.println("Resuming from binlog file: " + binlogFile + ", position: " + binlogPosition);
+            }
+        }
         client.connect();
     }
 }
