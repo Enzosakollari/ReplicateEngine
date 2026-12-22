@@ -8,13 +8,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.github.shyiko.mysql.binlog.event.*;
 import com.github.shyiko.mysql.binlog.BinaryLogClient;
 //making this class to refactor the code in the main class and make it more simple there just copy pasted the same code i had on main with minimal chages
 
 public class BinLogEventListener implements com.github.shyiko.mysql.binlog.BinaryLogClient.EventListener{
-private final Map<Long, TableMapEventData> tableMap = new HashMap<>();  
+private final Map<Long, TableMapEventData> tableMap = new HashMap<>(); 
+
+// adding a logger to log the events 
+private static final Logger log = LoggerFactory.getLogger(BinLogEventListener.class);
 // according to this part of the documentation https://dev.mysql.com/doc/refman/8.4/en/replication-features-mysqldb.html the system databases are also kept record of but for these we dont want to replicate:
 // 1 there might be sensitive data like password hashes or user privileges 2 mongo db or postgres do not have these tables since these are mysql specific 
 private final Set<String> systemDatabases = Set.of("mysql", "performance_schema", "information_schema", "sys");
@@ -61,7 +66,7 @@ private final BinaryLogClient client;
                 Serializable[] row = rows.get(i);
             
 ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "INSERT", null, RowFormatter.rowtomap(table, rows.get(i)));
-            System.out.println("ChangeEvent: " + changeEvent);
+            log.info("ChangeEvent: {}", changeEvent);
             
             }
         }
@@ -77,7 +82,7 @@ ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(),
                     Serializable[] valueRow = row.getValue();
 ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "UPDATE", RowFormatter.rowtomap(table, keyRow), RowFormatter.rowtomap(table, valueRow));
 
-System.out.println("ChangeEvent: " + changeEvent);                }
+log.info("ChangeEvent: {}", changeEvent);                }
             }
     private void handleDelete(Event event){
 DeleteRowsEventData data = event.getData();  
@@ -88,7 +93,7 @@ DeleteRowsEventData data = event.getData();
                 Serializable[] row = rows.get(i);
             
             ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "DELETE", RowFormatter.rowtomap(table, rows.get(i)), null);
-                System.out.println("ChangeEvent: " + changeEvent);
+                log.info("ChangeEvent: {}", changeEvent);
             }  
             }
     private void handleQuery(Event event){
@@ -98,17 +103,17 @@ DeleteRowsEventData data = event.getData();
                     return;
                 }
                 if (data.getSql().equalsIgnoreCase("BEGIN")){
-                    System.out.println("Transaction BEGIN detected");
+                    log.debug("Transaction BEGIN detected");
                 }else{
                     
-                       System.out.println("DDL " + data.getDatabase() + " : " + data.getSql());
+                       log.info("DDL {} : {}", data.getDatabase(), data.getSql());
                 }
     }
 
     //here what i am trying to do is get a binlog position when the reader stops it needs to go back to where it left off
     private void handleCommit(Event event) {
 
-        System.out.println("Transaction COMMIT detected");
+        log.debug("Transaction COMMIT detected");
         String name = client.getBinlogFilename();
         //get the event header 
         EventHeaderV4 header = event.getHeader();
@@ -119,9 +124,9 @@ DeleteRowsEventData data = event.getData();
 try{
             Files.writeString(filepath, text);
 }catch(IOException e){
-            System.err.println("Error writing to file: " + e.getMessage());
+            log.error("Error writing position file", e);
         }
-        System.out.println("Binlog position: " + name + ":" + position);
+        log.debug("Binlog position: {}:{}", name, position);
     }
 
 }

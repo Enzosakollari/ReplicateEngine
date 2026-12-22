@@ -1,12 +1,16 @@
 package dev.replicate.mysql;
 
 import com.github.shyiko.mysql.binlog.BinaryLogClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Main {
+
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     //these are the hardcoded values for my instance of Mysql that i am hosti
     private static final String HOST = "localhost";
@@ -37,7 +41,7 @@ public class Main {
                 long binlogPosition = Long.parseLong(parts[1]);
                 client.setBinlogFilename(binlogFile);
                 client.setBinlogPosition(binlogPosition);
-                System.out.println("Resuming from binlog file: " + binlogFile + ", position: " + binlogPosition);
+                log.info("Resuming from {}:{}", binlogFile, binlogPosition);
             }
         }
         client.connect();

@@ -22,7 +22,13 @@
       <artifactId>mysql-binlog-connector-java</artifactId>
       <version>0.31.0</version>
     </dependency>
-    <!-- Routes HTTP(S) traffic through Fiddler for debugging (local library, see FIddler-Java project). -->
+
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>1.5.18</version>
+    </dependency>
+
     <dependency>
       <groupId>io.fiddlerproxy</groupId>
       <artifactId>fiddler-java</artifactId>

@@ -3,3 +3,4 @@ target/
 .vscode/
 *.iml
 position.txt
+logs/

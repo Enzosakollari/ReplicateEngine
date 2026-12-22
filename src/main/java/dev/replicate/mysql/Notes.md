@@ -12,6 +12,11 @@ https://dev.mysql.com/doc/refman/8.4/en/replication-implementation.html
 
 https://dev.mysql.com/doc/refman/8.4/en/replication-threads.html
 
+i have arrived at a point in the project now that i am getting the events , resuming where we left off in the transaction log file 
+
+what we also need now is logging so 
+for this i will be using this library https://www.slf4j.org/manual.html
+
 
 
 
