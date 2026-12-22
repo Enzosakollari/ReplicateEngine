@@ -59,10 +59,12 @@ private final BinaryLogClient client;
 
             for (int i = 0; i < rows.size(); i++) {
                 Serializable[] row = rows.get(i);
-                System.out.println("INSERT " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, row));
+            
+ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "INSERT", null, RowFormatter.rowtomap(table, rows.get(i)));
+            System.out.println("ChangeEvent: " + changeEvent);
+            
             }
-                System.out.println("Write event detected");
-    }
+        }
     private void handleUpdate(Event event){
         UpdateRowsEventData data = event.getData();
                 List<Map.Entry<Serializable[],Serializable[]>> rows = data.getRows();
@@ -73,11 +75,10 @@ private final BinaryLogClient client;
                     Map.Entry<Serializable[],Serializable[]> row = rows.get(i);
                     Serializable[] keyRow = row.getKey();
                     Serializable[] valueRow = row.getValue();
+ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "UPDATE", RowFormatter.rowtomap(table, keyRow), RowFormatter.rowtomap(table, valueRow));
 
-                    System.out.println("UPDATE " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, keyRow) + " -> " + RowFormatter.rowtotext(table, valueRow));
-                }
-                System.out.println("Update event detected");
-    }
+System.out.println("ChangeEvent: " + changeEvent);                }
+            }
     private void handleDelete(Event event){
 DeleteRowsEventData data = event.getData();  
                 List<Serializable[]> rows = data.getRows();
@@ -85,9 +86,11 @@ DeleteRowsEventData data = event.getData();
 
             for (int i = 0; i < rows.size(); i++) {
                 Serializable[] row = rows.get(i);
-                System.out.println("DELETE " +table.getDatabase()+"-" +table.getTable()+" " + RowFormatter.rowtotext(table, row));}
-                System.out.println("Delete event detected");
-    }
+            
+            ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "DELETE", RowFormatter.rowtomap(table, rows.get(i)), null);
+                System.out.println("ChangeEvent: " + changeEvent);
+            }  
+            }
     private void handleQuery(Event event){
         QueryEventData data =event.getData();
                 //check to see if we are encountering a system dataabase that we declared above
