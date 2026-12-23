@@ -11,6 +11,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+
 import com.github.shyiko.mysql.binlog.event.*;
 import com.github.shyiko.mysql.binlog.BinaryLogClient;
 //making this class to refactor the code in the main class and make it more simple there just copy pasted the same code i had on main with minimal chages
@@ -24,9 +25,12 @@ private static final Logger log = LoggerFactory.getLogger(BinLogEventListener.cl
 // 1 there might be sensitive data like password hashes or user privileges 2 mongo db or postgres do not have these tables since these are mysql specific 
 private final Set<String> systemDatabases = Set.of("mysql", "performance_schema", "information_schema", "sys");
 private final BinaryLogClient client;
+//addimng the mongo writer 
+private final MongoWriter writer;
+    public BinLogEventListener(BinaryLogClient client,MongoWriter writer) {
 
-    public BinLogEventListener(BinaryLogClient client) {
         this.client = client;
+        this.writer=writer;
     }
 
 @Override
@@ -67,6 +71,7 @@ private final BinaryLogClient client;
             
 ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "INSERT", null, RowFormatter.rowtomap(table, rows.get(i)));
             log.info("ChangeEvent: {}", changeEvent);
+            writer.write(changeEvent); 
             
             }
         }
@@ -81,6 +86,7 @@ ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(),
                     Serializable[] keyRow = row.getKey();
                     Serializable[] valueRow = row.getValue();
 ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "UPDATE", RowFormatter.rowtomap(table, keyRow), RowFormatter.rowtomap(table, valueRow));
+            writer.write(changeEvent); 
 
 log.info("ChangeEvent: {}", changeEvent);                }
             }
@@ -93,7 +99,9 @@ DeleteRowsEventData data = event.getData();
                 Serializable[] row = rows.get(i);
             
             ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "DELETE", RowFormatter.rowtomap(table, rows.get(i)), null);
-                log.info("ChangeEvent: {}", changeEvent);
+                            writer.write(changeEvent); 
+
+            log.info("ChangeEvent: {}", changeEvent);
             }  
             }
     private void handleQuery(Event event){

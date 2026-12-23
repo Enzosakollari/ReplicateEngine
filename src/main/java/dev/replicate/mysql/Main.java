@@ -27,7 +27,9 @@ public class Main {
         client.setServerId(SERVER_ID);
 //now we actually need a listener to listen to the events that mysql is sending us without listeners the replica cant see the binary logs
 //the listener logic now lives in BinLogEventListener
-        client.registerEventListener(new BinLogEventListener(client));
+//-------- adding the writer since the constructor changed
+MongoWriter writer = new MongoWriter("mongodb://root:root@localhost:27017", "shop");
+        client.registerEventListener(new BinLogEventListener(client,writer));
 
         //the reader will need to start from the last postion that i have checked in handlecommit method
         //however i have this format to store the position binlogfilename : binlogpostion so we need to read it and parse it 
