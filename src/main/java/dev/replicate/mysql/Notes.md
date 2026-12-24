@@ -17,6 +17,11 @@ i have arrived at a point in the project now that i am getting the events , resu
 what we also need now is logging so 
 for this i will be using this library https://www.slf4j.org/manual.html
 
+next thing after support for update insert and delete will be  metadata about the primary key since for now the only primary key it accepts is id https://dev.mysql.com/doc/refman/8.4/en/replication-options-binary-log.html#sysvar_binlog_row_metadata
+so we can get that kind of metadata from here about the primary keys 
+
+
+
 
 
 

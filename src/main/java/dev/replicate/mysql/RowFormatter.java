@@ -1,11 +1,13 @@
 package dev.replicate.mysql;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.github.shyiko.mysql.binlog.event.TableMapEventData;
+import com.github.shyiko.mysql.binlog.event.TableMapEventMetadata;
 
 public class RowFormatter{
     public static String rowtotext(TableMapEventData table, Serializable[] row){
@@ -31,4 +33,21 @@ public class RowFormatter{
         }
         return rows;
     }
+
+    public static List<String> primaryKeys(TableMapEventData table) {
+    TableMapEventMetadata metadata = table.getEventMetadata();
+
+    List<String> columnNames = metadata.getColumnNames();          // [id, name, email, ...]
+    List<Integer> pkPositions = metadata.getSimplePrimaryKeys();   // [0]
+
+    List<String> keys = new ArrayList<>();
+    if (pkPositions == null) {
+    return keys;
+}
+    for (int i = 0; i < pkPositions.size(); i++) {
+        int position = pkPositions.get(i);        // 0
+        keys.add(columnNames.get(position));      // columnNames.get(0) → "id"
+    }
+    return keys;
+}
 }

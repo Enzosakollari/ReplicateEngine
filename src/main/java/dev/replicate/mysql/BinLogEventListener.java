@@ -69,7 +69,7 @@ private final MongoWriter writer;
             for (int i = 0; i < rows.size(); i++) {
                 Serializable[] row = rows.get(i);
             
-ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "INSERT", null, RowFormatter.rowtomap(table, rows.get(i)));
+ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "INSERT", null, RowFormatter.rowtomap(table, rows.get(i)), RowFormatter.primaryKeys(table));
             log.info("ChangeEvent: {}", changeEvent);
             writer.write(changeEvent); 
             
@@ -85,7 +85,7 @@ ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(),
                     Map.Entry<Serializable[],Serializable[]> row = rows.get(i);
                     Serializable[] keyRow = row.getKey();
                     Serializable[] valueRow = row.getValue();
-ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "UPDATE", RowFormatter.rowtomap(table, keyRow), RowFormatter.rowtomap(table, valueRow));
+ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "UPDATE", RowFormatter.rowtomap(table, keyRow), RowFormatter.rowtomap(table, valueRow), RowFormatter.primaryKeys(table));
             writer.write(changeEvent); 
 
 log.info("ChangeEvent: {}", changeEvent);                }
@@ -98,7 +98,7 @@ DeleteRowsEventData data = event.getData();
             for (int i = 0; i < rows.size(); i++) {
                 Serializable[] row = rows.get(i);
             
-            ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "DELETE", RowFormatter.rowtomap(table, rows.get(i)), null);
+            ChangeEvent changeEvent = new ChangeEvent(table.getDatabase(), table.getTable(), "DELETE", RowFormatter.rowtomap(table, rows.get(i)), null, RowFormatter.primaryKeys(table));
                             writer.write(changeEvent); 
 
             log.info("ChangeEvent: {}", changeEvent);
